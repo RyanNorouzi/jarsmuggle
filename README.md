@@ -4,7 +4,7 @@
 
 A mod is a JAR; a JAR is a ZIP; a ZIP can be written so the tool that *approves* the mod and
 the JVM that *runs* it disagree about what's inside. JarSmuggle demonstrates that gap on
-desktop Java, measures which parsers are fooled, and ships a detector that closes it — meant
+desktop Java, measures which parsers are fooled, and ships a detector that closes it. It is meant
 to harden mod scanners like [ModGuard](https://modguardprotection.com).
 
 > Defensive research. Every payload is a harmless `Marker` class that only prints a string
@@ -14,7 +14,7 @@ to harden mod scanners like [ModGuard](https://modguardprotection.com).
 
 ## The finding
 
-I built four JARs — one clean, three malformed — each containing a class named `Marker.class`,
+I built four JARs, one clean and three malformed, each containing a class named `Marker.class`,
 and fed each to the parsers that touch a mod in real life. Cell = which variant that parser
 sees or runs. **BENIGN** is what a scanner can be tricked into approving; **SMUGGLED** is what
 the JVM executes. Any row where the JVM column differs from a scanner column is an evasion.
@@ -30,14 +30,14 @@ Proof the smuggled code really executes (static initializer runs on class load, 
 fractureiser's first stage):
 
 ```
-# name_mismatch.jar — a homemade "list entries, inspect the .class files" scanner:
+# name_mismatch.jar: a homemade "list entries, inspect the .class files" scanner:
 scanner sees .class entries (by local header): []
 VERDICT: looks clean (no suspicious classes found)
 # ...the same jar in the JVM:
 [Marker static-init] running variant: SMUGGLED
 Classloader loaded Marker -> SMUGGLED
 
-# prepend.jar — a reviewer opening it in 7-Zip sees the 680-byte BENIGN class;
+# prepend.jar: a reviewer opening it in 7-Zip sees the 680-byte BENIGN class;
 # the JVM runs the 686-byte SMUGGLED one.
 ```
 
@@ -49,7 +49,7 @@ Classloader loaded Marker -> SMUGGLED
   parser that runs the code, or don't vouch for it.*
 - **`name_mismatch.jar` is the sharpest case:** the scanner sees *no class at all* (the data is
   under a local name of `Readme.txt`), yet the JVM loads it as `Marker.class` and runs it.
-- A central-directory scanner that inspects every `.class` is safer than a local-header one — but
+- A central-directory scanner that inspects every `.class` is safer than a local-header one, but
   the only robust answer is to **refuse structurally ambiguous JARs**, which is the detector.
 
 ## The detector (`detect.py`)
@@ -81,12 +81,12 @@ Needs a JDK and python3 (and `zip`/`unzip`/`7z` for the full matrix). Tested on 
 Ubuntu 24.04 (WSL2).
 
 ## Files
-- `RESEARCH.md` — prior art, novelty, experiment design
-- `craft.py` — builds the PoC JARs from raw ZIP structures
-- `detect.py` — the detector (the deliverable)
-- `probe.py`, `Probe.java`, `naive_scanner.py` — the parser views
-- `run_experiment.sh` — ties it together → `RESULTS.md`
-- `src/Marker.java`, `build_markers.sh` — the harmless marker classes
+- `RESEARCH.md`: prior art, novelty, experiment design
+- `craft.py`: builds the PoC JARs from raw ZIP structures
+- `detect.py`: the detector (the deliverable)
+- `probe.py`, `Probe.java`, `naive_scanner.py`: the parser views
+- `run_experiment.sh`: runs everything and writes `RESULTS.md`
+- `src/Marker.java`, `build_markers.sh`: the harmless marker classes
 
 ## Limitations / honesty
 - The divergences shown are against parsers *other than the JVM's*; a scanner that uses Java's
